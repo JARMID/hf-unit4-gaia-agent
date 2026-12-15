@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hf-unit4-gaia-agent"
+version = "1.0.0"
+description = "Clean-room GAIA benchmark evaluation agent for Hugging Face Agents Course Unit 4."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Khalef Abdelmadjid" },
+]
+dependencies = [
+    "gradio>=5.25.2",
+    "requests>=2.32.0",
+    "pandas>=2.2.0",
+    "langgraph>=0.2.0",
+    "langchain-core>=0.3.0",
+    "smolagents>=1.10.0",
+    "huggingface_hub>=0.29.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.9.0",
+    "bandit>=1.8.0",
+]
+anthropic = ["anthropic>=0.40.0"]
+gemini = ["google-genai>=1.0.0"]
+
+[tool.setuptools.packages.find]
+include = ["gaia_agent*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+ignore = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["gaia_agent", "agent", "app"]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
