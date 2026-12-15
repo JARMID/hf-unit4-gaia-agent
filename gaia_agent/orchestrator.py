@@ -513,7 +513,8 @@ def _extract_fact_from_snippets(question: str, snippets: list[dict[str, str]]) -
 
     if q_lower.startswith("who "):
         who_match = re.search(
-            r"(?:invented|founded|discovered|created|written)\s+by\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){1,2})",
+            r"(?:invented|founded|discovered|created|written)\s+by\s+"
+            r"([A-Z][A-Za-z-]+(?:\s+[A-Z][A-Za-z-]+){1,2})",
             combined,
         )
         if who_match:

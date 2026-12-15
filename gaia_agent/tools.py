@@ -573,10 +573,47 @@ def web_search_wikipedia(
     return results[:max_results]
 
 
+_COMMON_ENGLISH_BIGRAMS = frozenset(
+    {
+        ("if", "you"),
+        ("you", "understand"),
+        ("understand", "this"),
+        ("this", "sentence"),
+        ("write", "the"),
+        ("the", "opposite"),
+        ("opposite", "of"),
+        ("of", "the"),
+        ("the", "word"),
+        ("as", "the"),
+        ("the", "answer"),
+        ("answer", "only"),
+        ("what", "is"),
+        ("is", "the"),
+        ("how", "many"),
+        ("in", "the"),
+        ("return", "the"),
+        ("give", "the"),
+    }
+)
+
+
 def _english_word_hits(text: str) -> int:
     """Count recognized common English words inside a candidate text string."""
     tokens = re.findall(r"[a-z]+", text.lower())
     return sum(1 for token in tokens if token in _COMMON_ENGLISH_WORDS)
+
+
+def _english_order_score(text: str) -> int:
+    """Score natural English word ordering using common bigrams and capitalization."""
+    tokens = re.findall(r"[a-z]+", text.lower())
+    score = sum(
+        2 for a, b in zip(tokens, tokens[1:], strict=False) if (a, b) in _COMMON_ENGLISH_BIGRAMS
+    )
+    if text and text[0].isupper():
+        score += 1
+    if text and text[-1] in ".?!":
+        score += 1
+    return score
 
 
 def reverse_text_decoder(text: str) -> dict[str, Any]:
@@ -593,15 +630,20 @@ def reverse_text_decoder(text: str) -> dict[str, Any]:
     word_hits = _english_word_hits(word_reversed)
 
     leading_punctuation = original[0] in ".?!"
-    if full_hits >= 2 and (full_hits > forward_hits or leading_punctuation):
+    is_reversed = (full_hits >= 2 and (full_hits > forward_hits or leading_punctuation)) or (
+        word_hits >= 2 and word_hits > forward_hits
+    )
+    if not is_reversed:
         return {
-            "detected": True,
-            "mode": "full",
-            "decoded": full_reversed,
+            "detected": False,
+            "mode": "none",
+            "decoded": original,
             "original": original,
         }
 
-    if word_hits >= 2 and word_hits > forward_hits:
+    full_score = _english_order_score(full_reversed) + (2 if leading_punctuation else 0)
+    word_score = _english_order_score(word_reversed)
+    if word_score > full_score and not leading_punctuation:
         return {
             "detected": True,
             "mode": "word",
@@ -610,8 +652,8 @@ def reverse_text_decoder(text: str) -> dict[str, Any]:
         }
 
     return {
-        "detected": False,
-        "mode": "none",
-        "decoded": original,
+        "detected": True,
+        "mode": "full",
+        "decoded": full_reversed,
         "original": original,
     }

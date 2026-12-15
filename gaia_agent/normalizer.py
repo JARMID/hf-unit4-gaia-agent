@@ -9,11 +9,11 @@ _FINAL_ANSWER_RE = re.compile(r"final\s+answer\s*[:\-]\s*", re.IGNORECASE)
 
 _PREFIX_PATTERNS = (
     re.compile(
-        r"^(?:therefore|thus|hence|so),?\s+(?:the\s+)?(?:final\s+)?answer\s*(?:is|:)\s*",
+        r"^(?:therefore|thus|hence|so),?\s+(?:the\s+)?(?:final\s+)?answer\s*(?:is\s*:?|[:\-])\s*",
         re.IGNORECASE,
     ),
-    re.compile(r"^(?:the\s+)?(?:final\s+)?answer\s*(?:is|:)\s*", re.IGNORECASE),
-    re.compile(r"^(?:the\s+)?result\s*(?:is|:)\s*", re.IGNORECASE),
+    re.compile(r"^(?:the\s+)?(?:final\s+)?answer\s*(?:is\s*:?|[:\-])\s*", re.IGNORECASE),
+    re.compile(r"^(?:the\s+)?result\s*(?:is\s*:?|[:\-])\s*", re.IGNORECASE),
     re.compile(r"^(?:output|solution)\s*:\s*", re.IGNORECASE),
 )
 
