@@ -112,9 +112,10 @@ def _safe_pow(base: float, exp: float) -> float:
     """Compute base ** exp with strict bounds against resource exhaustion."""
     if abs(exp) > _MAX_EXPONENT:
         raise ValueError("Exponent exceeds safe calculation limit.")
-    if abs(base) > 1_000_000 and exp > 12:
+    abs_base = abs(base)
+    if abs_base > 1 and exp > 0 and exp * math.log10(abs_base) > 100:
         raise ValueError("Power result would exceed safe calculation limit.")
-    if abs(base) > 10 and exp > 200:
+    if abs_base > 1_000_000 and exp > 12:
         raise ValueError("Power result would exceed safe calculation limit.")
     return base**exp
 

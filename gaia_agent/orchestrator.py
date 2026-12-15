@@ -751,6 +751,23 @@ class GaiaAgent:
             return self._plan_with_llm(state)
         return self._plan_offline(state)
 
+    def _inspect_confined_file(
+        self,
+        raw_path: str,
+        *,
+        allowed_external_file: str | None = None,
+    ) -> dict[str, Any]:
+        """Inspect a file strictly inside work_dir or an exact caller-supplied attachment."""
+        candidate = Path(raw_path).resolve()
+        work_root = self.work_dir.resolve()
+        if candidate.is_relative_to(work_root):
+            return inspect_file(candidate, base_dir=work_root)
+        if allowed_external_file:
+            trusted = Path(allowed_external_file).resolve()
+            if candidate == trusted:
+                return inspect_file(candidate, base_dir=trusted.parent)
+        raise ValueError("Access denied: file path is outside the allowed workspace.")
+
     def _tool_node(self, state: GaiaState) -> dict[str, Any]:
         """Execute a pending tool safely and append its observation to state."""
         pending = state.get("pending_tool")
@@ -766,9 +783,10 @@ class GaiaAgent:
             if tool_name == "safe_calculator":
                 output: Any = safe_calculator(tool_input)
             elif tool_name == "inspect_file":
-                candidate = Path(tool_input).resolve()
-                base = self.work_dir if candidate.is_relative_to(self.work_dir) else None
-                output = inspect_file(candidate, base_dir=base)
+                output = self._inspect_confined_file(
+                    tool_input,
+                    allowed_external_file=state.get("local_file_path"),
+                )
             elif tool_name == "web_search_wikipedia":
                 output = web_search_wikipedia(tool_input, http_get=self.http_get)
             elif tool_name == "reverse_text_decoder":
@@ -844,8 +862,13 @@ class GaiaAgent:
 
         @tool_decorator
         def file_tool(file_path: str) -> str:
-            """Inspect a local CSV, JSON, Python, or text file."""
-            return json.dumps(inspect_file(file_path))
+            """Inspect a local CSV, JSON, Python, or text file inside the allowed workspace."""
+            return json.dumps(
+                self._inspect_confined_file(
+                    file_path,
+                    allowed_external_file=local_file_path,
+                )
+            )
 
         @tool_decorator
         def wiki_tool(query: str) -> str:
